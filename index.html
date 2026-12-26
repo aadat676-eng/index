@@ -1,0 +1,891 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WEATHER APP</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.10/babel.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: white;
+      color: black;
+      font-family: Arial, sans-serif;
+    }
+
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+
+    .page {
+      max-width: 950px;
+      margin: auto;
+      padding: 45px 18px;
+    }
+
+    .topline {
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: 4px;
+    }
+
+    h1 {
+      font-size: clamp(34px, 7vw, 50px);
+      margin: 14px 0 8px;
+    }
+
+    .subtitle { line-height: 1.5; }
+
+    .search {
+      display: flex;
+      gap: 10px;
+      margin: 25px 0 20px;
+    }
+
+    .search input {
+      flex: 1;
+      min-width: 0;
+      padding: 16px;
+      border: 2px solid black;
+      border-radius: 10px;
+      background: white;
+      color: black;
+    }
+
+    .black-button {
+      padding: 15px 22px;
+      border: 2px solid black;
+      border-radius: 10px;
+      background: black;
+      color: white;
+      font-weight: bold;
+    }
+
+    .black-button:hover {
+      background: white;
+      color: black;
+    }
+
+    .black-button:disabled {
+      opacity: .4;
+      cursor: not-allowed;
+    }
+
+    .place {
+      font-weight: bold;
+      margin-bottom: 18px;
+    }
+
+    .place small { font-weight: normal; }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 20px 0;
+    }
+
+    .tab {
+      padding: 15px;
+      border: 2px solid black;
+      border-radius: 10px;
+      background: white;
+      color: black;
+      font-weight: bold;
+    }
+
+    .tab.active {
+      background: black;
+      color: white;
+    }
+
+    .panel, .loading, .error {
+      padding: 25px;
+      border: 2px solid black;
+      border-radius: 14px;
+    }
+
+    .loading, .error {
+      text-align: center;
+      padding: 45px 20px;
+    }
+
+    .loader {
+      width: 36px;
+      height: 36px;
+      margin: auto auto 18px;
+      border: 4px solid black;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .current-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 12px;
+    }
+
+    .main-weather {
+      min-height: 240px;
+      padding: 25px;
+      border: 2px solid black;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .small-label {
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: 2px;
+    }
+
+    .temperature {
+      font-size: 80px;
+      font-weight: 900;
+      margin: 15px 0 0;
+    }
+
+    .condition {
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .metric {
+      padding: 17px;
+      border: 2px solid black;
+      border-radius: 10px;
+    }
+
+    .metric-title {
+      font-size: 11px;
+      font-weight: bold;
+    }
+
+    .metric-value {
+      font-size: 20px;
+      font-weight: 900;
+      overflow-wrap: anywhere;
+    }
+
+    .days {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 9px;
+    }
+
+    .day, .hour {
+      padding: 12px 8px;
+      border: 2px solid black;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    .day-date, .hour-time {
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .day-max, .hour-temp {
+      font-size: 23px;
+      font-weight: 900;
+    }
+
+    .day-description, .sun-times, .hour-rain {
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .hourly {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    footer {
+      margin-top: 35px;
+      padding-top: 18px;
+      border-top: 2px solid black;
+      text-align: center;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
+    @media(max-width: 700px) {
+      .current-grid { grid-template-columns: 1fr; }
+      .days { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media(max-width: 480px) {
+      .search { flex-direction: column; }
+      .search button { width: 100%; }
+      .tabs { gap: 5px; }
+      .tab { padding: 12px 5px; font-size: 13px; }
+      .hourly { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+
+<body>
+
+<div id="root">Загружаю WEATHER APP...</div>
+
+<script type="text/babel">
+
+const { useState, useEffect } = React;
+
+const weatherDescriptions = {
+  0: "Ясно",
+  1: "Преимущественно ясно",
+  2: "Переменная облачность",
+  3: "Пасмурно",
+  45: "Туман",
+  48: "Туман",
+  51: "Морось",
+  53: "Небольшая морось",
+  55: "Сильная морось",
+  61: "Небольшой дождь",
+  63: "Дождь",
+  65: "Сильный дождь",
+  71: "Небольшой снег",
+  73: "Снег",
+  75: "Сильный снег",
+  80: "Ливень",
+  81: "Сильный ливень",
+  82: "Очень сильный ливень",
+  85: "Снегопад",
+  86: "Сильный снегопад",
+  95: "Гроза",
+  96: "Гроза",
+  99: "Сильная гроза"
+};
+
+// Координаты некоторых городов Казахстана.
+const knownCities = {
+  "уральск": {
+    name: "Уральск",
+    country: "Казахстан",
+    admin1: "Западно-Казахстанская область",
+    latitude: 51.2278,
+    longitude: 51.3865
+  },
+  "oral": {
+    name: "Уральск",
+    country: "Казахстан",
+    admin1: "Западно-Казахстанская область",
+    latitude: 51.2278,
+    longitude: 51.3865
+  },
+  "астана": {
+    name: "Астана",
+    country: "Казахстан",
+    admin1: "Акмолинская область",
+    latitude: 51.1694,
+    longitude: 71.4491
+  },
+  "astana": {
+    name: "Астана",
+    country: "Казахстан",
+    admin1: "Акмолинская область",
+    latitude: 51.1694,
+    longitude: 71.4491
+  },
+  "алматы": {
+    name: "Алматы",
+    country: "Казахстан",
+    admin1: "Алматы",
+    latitude: 43.2383,
+    longitude: 76.9455
+  },
+  "almaty": {
+    name: "Алматы",
+    country: "Казахстан",
+    admin1: "Алматы",
+    latitude: 43.2383,
+    longitude: 76.9455
+  },
+  "актобе": {
+    name: "Актобе",
+    country: "Казахстан",
+    admin1: "Актюбинская область",
+    latitude: 50.2839,
+    longitude: 57.1660
+  },
+  "атырау": {
+    name: "Атырау",
+    country: "Казахстан",
+    admin1: "Атырауская область",
+    latitude: 47.0945,
+    longitude: 51.9238
+  },
+  "шымкент": {
+    name: "Шымкент",
+    country: "Казахстан",
+    admin1: "Шымкент",
+    latitude: 42.3417,
+    longitude: 69.5901
+  },
+  "караганда": {
+    name: "Караганда",
+    country: "Казахстан",
+    admin1: "Карагандинская область",
+    latitude: 49.8047,
+    longitude: 73.1094
+  },
+  "павлодар": {
+    name: "Павлодар",
+    country: "Казахстан",
+    admin1: "Павлодарская область",
+    latitude: 52.2873,
+    longitude: 76.9674
+  },
+  "костанай": {
+    name: "Костанай",
+    country: "Казахстан",
+    admin1: "Костанайская область",
+    latitude: 53.2144,
+    longitude: 63.6246
+  }
+};
+
+function getDescription(code) {
+  return weatherDescriptions[code] || "Нет описания";
+}
+
+function getSavedCity() {
+  try {
+    return localStorage.getItem("weatherCity") || "Уральск";
+  } catch (error) {
+    return "Уральск";
+  }
+}
+
+function saveCity(city) {
+  try {
+    localStorage.setItem("weatherCity", city);
+  } catch (error) {
+    console.log("LocalStorage недоступен");
+  }
+}
+
+function wait(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// Запрос с повторной попыткой и таймером.
+async function fetchJson(url, serviceName) {
+  let lastError;
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const controller = new AbortController();
+
+    const timeoutId = setTimeout(() => {
+      controller.abort();
+    }, 12000);
+
+    try {
+      const response = await fetch(url, {
+        method: "GET",
+        signal: controller.signal,
+        headers: { Accept: "application/json" }
+      });
+
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(
+          `${serviceName}: ошибка сервера HTTP ${response.status}`
+        );
+      }
+
+      if (!data) {
+        throw new Error(`${serviceName}: пустой ответ сервера.`);
+      }
+
+      return data;
+
+    } catch (error) {
+      lastError = error;
+
+      if (error.name === "AbortError") {
+        lastError = new Error(
+          `${serviceName}: сервер не ответил за 12 секунд.`
+        );
+      }
+
+      if (attempt === 0) {
+        await wait(700);
+      }
+
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  if (lastError instanceof TypeError) {
+    throw new Error(
+      `${serviceName}: браузер не смог подключиться к серверу. Проверь интернет или доступ к Open-Meteo.`
+    );
+  }
+
+  throw lastError || new Error("Неизвестная ошибка.");
+}
+
+// Получение погоды.
+async function getWeatherByCity(cityName) {
+
+  const normalized = cityName.trim().toLocaleLowerCase("ru-RU");
+
+  let place = knownCities[normalized];
+
+  // Ищем координаты, если города нет в списке.
+  if (!place) {
+
+    const geoParams = new URLSearchParams({
+      name: cityName.trim(),
+      count: "1",
+      language: "ru",
+      format: "json"
+    });
+
+    const geoData = await fetchJson(
+      `https://geocoding-api.open-meteo.com/v1/search?${geoParams}`,
+      "Поиск города"
+    );
+
+    const result = geoData.results && geoData.results[0];
+
+    if (!result) {
+      throw new Error("Город не найден. Проверь название.");
+    }
+
+    place = result;
+  }
+
+  const weatherParams = new URLSearchParams({
+    latitude: String(place.latitude),
+    longitude: String(place.longitude),
+
+    current:
+      "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m",
+
+    daily:
+      "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset",
+
+    hourly:
+      "temperature_2m,precipitation_probability,weather_code",
+
+    timezone: "auto",
+    forecast_days: "5"
+  });
+
+  const forecast = await fetchJson(
+    `https://api.open-meteo.com/v1/forecast?${weatherParams}`,
+    "Загрузка погоды"
+  );
+
+  if (!forecast.current || !forecast.daily || !forecast.hourly) {
+    throw new Error("Сервер вернул неполные данные.");
+  }
+
+  return { place, forecast };
+}
+
+// Карточка информации.
+function Metric({ title, value }) {
+  return (
+    <div className="metric">
+      <p className="metric-title">{title}</p>
+      <p className="metric-value">{value}</p>
+    </div>
+  );
+}
+
+function formatDay(date) {
+  return new Date(date + "T12:00:00").toLocaleDateString("ru-RU", {
+    weekday: "short",
+    day: "numeric",
+    month: "short"
+  });
+}
+
+function App() {
+
+  const [city, setCity] = useState(getSavedCity);
+  const [cityInput, setCityInput] = useState(getSavedCity);
+
+  // Объект loading, error и success.
+  const [weatherState, setWeatherState] = useState({
+    status: "loading",
+    data: null,
+    error: ""
+  });
+
+  const [activeTab, setActiveTab] = useState("current");
+
+  // Загружаем сохранённый город при первом запуске.
+  useEffect(() => {
+
+    let isActive = true;
+
+    async function loadSavedCity() {
+      try {
+        const data = await getWeatherByCity(city);
+
+        if (isActive) {
+          setCity(data.place.name);
+          setCityInput(data.place.name);
+
+          saveCity(data.place.name);
+
+          setWeatherState({
+            status: "success",
+            data,
+            error: ""
+          });
+        }
+
+      } catch (error) {
+
+        if (isActive) {
+          setWeatherState({
+            status: "error",
+            data: null,
+            error: error.message
+          });
+        }
+
+      }
+    }
+
+    loadSavedCity();
+
+    return () => {
+      isActive = false;
+    };
+
+  }, []);
+
+  // Поиск нового города.
+  async function searchCity(cityName) {
+
+    const newCity = cityName.trim();
+
+    if (!newCity || weatherState.status === "loading") return;
+
+    setWeatherState({
+      status: "loading",
+      data: null,
+      error: ""
+    });
+
+    try {
+
+      const data = await getWeatherByCity(newCity);
+
+      setCity(data.place.name);
+      setCityInput(data.place.name);
+
+      // Сохраняем только успешный поиск.
+      saveCity(data.place.name);
+
+      setWeatherState({
+        status: "success",
+        data,
+        error: ""
+      });
+
+    } catch (error) {
+
+      setWeatherState({
+        status: "error",
+        data: null,
+        error: error.message
+      });
+
+    }
+  }
+
+  function handleSearch(event) {
+    event.preventDefault();
+    searchCity(cityInput);
+  }
+
+  const tabs = [
+    { id: "current", name: "Сейчас" },
+    { id: "forecast", name: "5 дней" },
+    { id: "hourly", name: "По часам" }
+  ];
+
+  const weather = weatherState.data;
+  const current = weather && weather.forecast.current;
+
+  return (
+
+    <main className="page">
+
+      <header>
+        <div className="topline">WEATHER APP / REACT PRACTICE</div>
+        <h1>Погода в твоём городе.</h1>
+        <p className="subtitle">
+          Найди город и посмотри текущую погоду и прогноз.
+        </p>
+      </header>
+
+      {/* ПОИСК */}
+      <form className="search" onSubmit={handleSearch}>
+
+        <input
+          type="text"
+          value={cityInput}
+          onChange={event => setCityInput(event.target.value)}
+          placeholder="Например: Уральск, Астана, Алматы"
+          autoComplete="off"
+        />
+
+        <button
+          className="black-button"
+          type="submit"
+          disabled={weatherState.status === "loading" || !cityInput.trim()}
+        >
+          {weatherState.status === "loading" ? "Загрузка..." : "Найти город"}
+        </button>
+
+      </form>
+
+      {/* ГОРОД */}
+      <p className="place">
+        Город: {weather ? weather.place.name : city}
+
+        {weather && (
+          <small>
+            {" · "}
+            {[weather.place.admin1, weather.place.country]
+              .filter(Boolean)
+              .join(", ")}
+          </small>
+        )}
+      </p>
+
+      {/* LOADING */}
+      {weatherState.status === "loading" && (
+        <section className="loading">
+          <div className="loader"></div>
+          <h2>Загружаем погоду...</h2>
+          <p>Получаем данные из Open-Meteo.</p>
+        </section>
+      )}
+
+      {/* ERROR */}
+      {weatherState.status === "error" && (
+        <section className="error">
+
+          <h2>Не получилось загрузить погоду</h2>
+
+          <p>{weatherState.error}</p>
+
+          <button
+            className="black-button"
+            type="button"
+            onClick={() => searchCity(cityInput || city)}
+          >
+            Повторить
+          </button>
+
+          <p>
+            <a
+              href="https://api.open-meteo.com/v1/forecast?latitude=51.23&longitude=51.37&current=temperature_2m&timezone=auto"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Проверить погодный API
+            </a>
+          </p>
+
+        </section>
+      )}
+
+      {/* SUCCESS */}
+      {weatherState.status === "success" && weather && (
+        <>
+
+          <nav className="tabs">
+            {tabs.map(tab => (
+              <button
+                key={tab.id}
+                className={`tab ${activeTab === tab.id ? "active" : ""}`}
+                onClick={() => setActiveTab(tab.id)}
+                type="button"
+              >
+                {tab.name}
+              </button>
+            ))}
+          </nav>
+
+          {/* ТЕКУЩАЯ ПОГОДА */}
+          {activeTab === "current" && (
+            <section className="current-grid">
+
+              <div className="main-weather">
+
+                <div className="small-label">ТЕКУЩАЯ ПОГОДА</div>
+
+                <div>
+                  <p className="temperature">
+                    {Math.round(current.temperature_2m)}°
+                  </p>
+
+                  <p className="condition">
+                    {getDescription(current.weather_code)}
+                  </p>
+                </div>
+
+              </div>
+
+              <div className="metrics">
+
+                <Metric
+                  title="Влажность"
+                  value={`${current.relative_humidity_2m}%`}
+                />
+
+                <Metric
+                  title="Ощущается как"
+                  value={`${Math.round(current.apparent_temperature)}°`}
+                />
+
+                <Metric
+                  title="Скорость ветра"
+                  value={`${Math.round(current.wind_speed_10m)} км/ч`}
+                />
+
+                <Metric
+                  title="Состояние"
+                  value={getDescription(current.weather_code)}
+                />
+
+              </div>
+
+            </section>
+          )}
+
+          {/* ПРОГНОЗ НА 5 ДНЕЙ */}
+          {activeTab === "forecast" && (
+            <section className="panel">
+
+              <h2>Прогноз на 5 дней</h2>
+
+              <div className="days">
+
+                {weather.forecast.daily.time.map((date, index) => (
+                  <div className="day" key={date}>
+
+                    <p className="day-date">{formatDay(date)}</p>
+
+                    <p className="day-description">
+                      {getDescription(weather.forecast.daily.weather_code[index])}
+                    </p>
+
+                    <p className="day-max">
+                      {Math.round(weather.forecast.daily.temperature_2m_max[index])}°
+                    </p>
+
+                    <p>
+                      {Math.round(weather.forecast.daily.temperature_2m_min[index])}°
+                    </p>
+
+                    <div className="sun-times">
+                      <div>
+                        Восход {weather.forecast.daily.sunrise[index].slice(11, 16)}
+                      </div>
+                      <div>
+                        Закат {weather.forecast.daily.sunset[index].slice(11, 16)}
+                      </div>
+                    </div>
+
+                  </div>
+                ))}
+
+              </div>
+
+            </section>
+          )}
+
+          {/* ПОЧАСОВОЙ ПРОГНОЗ */}
+          {activeTab === "hourly" && (
+            <section className="panel">
+
+              <h2>Почасовой прогноз</h2>
+
+              <div className="hourly">
+
+                {weather.forecast.hourly.time
+                  .map((time, index) => ({ time, index }))
+                  .filter(item => item.time >= current.time)
+                  .slice(0, 8)
+                  .map(item => (
+
+                    <div className="hour" key={item.time}>
+
+                      <p className="hour-time">
+                        {item.time.slice(11, 16)}
+                      </p>
+
+                      <p className="hour-temp">
+                        {Math.round(
+                          weather.forecast.hourly.temperature_2m[item.index]
+                        )}°
+                      </p>
+
+                      <p className="hour-rain">
+                        Осадки: {weather.forecast.hourly.precipitation_probability[item.index] ?? 0}%
+                      </p>
+
+                    </div>
+
+                  ))}
+
+              </div>
+
+            </section>
+          )}
+
+        </>
+      )}
+
+      <footer>
+        REACT · USESTATE · USEEFFECT · LOCALSTORAGE · OPEN-METEO
+      </footer>
+
+    </main>
+  );
+}
+
+ReactDOM.createRoot(
+  document.getElementById("root")
+).render(<App />);
+
+</script>
+
+</body>
+</html>
